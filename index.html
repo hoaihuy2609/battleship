@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚓ Bắn Thuyền Online</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{
+            --bg:#060d1a;--s1:#0d1b2a;--s2:#132233;
+            --border:rgba(6,182,212,.14);
+            --accent:#06b6d4;--blue:#3b82f6;--purple:#8b5cf6;
+            --hit:#ef4444;--green:#10b981;--gold:#fbbf24;
+            --text:#e2e8f0;--muted:#64748b;
+            --cell:38px;
+        }
+        body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+        body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+            background:
+                radial-gradient(ellipse 70% 50% at 10% 70%,rgba(6,182,212,.07) 0%,transparent 65%),
+                radial-gradient(ellipse 60% 60% at 90% 20%,rgba(59,130,246,.08) 0%,transparent 65%),
+                radial-gradient(ellipse 100% 25% at 50% 100%,rgba(14,116,144,.12) 0%,transparent 55%);}
+
+        .screen{display:none;min-height:100vh;position:relative;z-index:1;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem}
+        .screen.active{display:flex}
+
+        /* HOME */
+        #screen-home{text-align:center;gap:1.4rem}
+        .home-ship{font-size:5.5rem;line-height:1;filter:drop-shadow(0 0 30px rgba(6,182,212,.55));animation:shipFloat 3s ease-in-out infinite}
+        @keyframes shipFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-16px) rotate(2deg)}}
+        .home-title{font-size:clamp(2.4rem,7vw,4.2rem);font-weight:900;letter-spacing:-.02em;
+            background:linear-gradient(135deg,#06b6d4 0%,#3b82f6 55%,#8b5cf6 100%);
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.1}
+        .home-sub{color:var(--muted);font-size:1rem}
+        .home-actions{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center}
+        .info-chips{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center}
+        .chip{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;
+              padding:.6rem 1rem;font-size:.82rem;color:var(--muted);display:flex;align-items:center;gap:.4rem}
+        .chip b{color:var(--accent)}
+
+        /* BUTTONS */
+        .btn{border:none;border-radius:13px;padding:.85rem 1.9rem;font-size:.95rem;font-weight:600;cursor:pointer;
+             transition:all .25s cubic-bezier(.4,0,.2,1);font-family:'Outfit',sans-serif;display:inline-flex;align-items:center;gap:.45rem}
+        .btn-primary{background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff;box-shadow:0 0 30px rgba(6,182,212,.22)}
+        .btn-primary:hover{transform:translateY(-3px);box-shadow:0 0 50px rgba(6,182,212,.42)}
+        .btn-green{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 0 22px rgba(16,185,129,.2)}
+        .btn-green:hover{transform:translateY(-2px);box-shadow:0 0 36px rgba(16,185,129,.38)}
+        .btn-outline{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:var(--muted)}
+        .btn-outline:hover{background:rgba(255,255,255,.08);color:var(--text)}
+        .btn-purple{background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.35);color:#a78bfa}
+        .btn-purple:hover{background:rgba(139,92,246,.2)}
+        .btn-dim{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);color:var(--muted);cursor:not-allowed;pointer-events:none}
+
+        /* LOBBY */
+        #screen-host,#screen-join{text-align:center;gap:1.4rem}
+        .lobby-icon{font-size:4.5rem;animation:pulse 2s ease-in-out infinite}
+        @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+        .lobby-title{font-size:1.9rem;font-weight:800}
+        .lobby-sub{color:var(--muted);font-size:.95rem;max-width:340px;line-height:1.6}
+        .room-code-box{background:rgba(6,182,212,.07);border:1.5px solid rgba(6,182,212,.35);border-radius:16px;
+                       padding:1.2rem 2rem;display:flex;align-items:center;gap:1rem}
+        .room-code{font-size:2.6rem;font-weight:900;letter-spacing:.18em;color:var(--accent);font-variant-numeric:tabular-nums}
+        .copy-btn{background:rgba(6,182,212,.12);border:1px solid rgba(6,182,212,.3);border-radius:9px;
+                  padding:.45rem .75rem;color:var(--accent);cursor:pointer;font-size:.8rem;font-weight:600;
+                  font-family:'Outfit',sans-serif;transition:all .2s;white-space:nowrap}
+        .copy-btn:hover{background:rgba(6,182,212,.22)}
+        .status-dot{display:inline-flex;align-items:center;gap:.5rem;color:var(--muted);font-size:.9rem}
+        .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:blink 1.2s ease-in-out infinite}
+        .dot.green{background:var(--green);animation:none}
+        @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+        .code-input{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.12);border-radius:13px;
+                    padding:.9rem 1.2rem;font-size:1.8rem;font-weight:700;letter-spacing:.2em;color:var(--text);
+                    text-align:center;width:220px;font-family:'Outfit',sans-serif;outline:none;transition:border-color .2s}
+        .code-input:focus{border-color:rgba(6,182,212,.5)}
+        .code-input::placeholder{color:var(--muted);font-size:1.1rem;letter-spacing:.05em}
+        .err-msg{color:#fca5a5;font-size:.85rem;min-height:20px}
+
+        /* SETUP */
+        #screen-setup{gap:1.2rem;justify-content:flex-start;padding-top:1.6rem}
+        .setup-header{text-align:center}
+        .setup-header h2{font-size:1.5rem;font-weight:700;color:var(--accent)}
+        .setup-header p{font-size:.82rem;color:var(--muted);margin-top:.2rem}
+        .opponent-badge{display:inline-flex;align-items:center;gap:.4rem;background:rgba(16,185,129,.1);
+                        border:1px solid rgba(16,185,129,.3);border-radius:100px;padding:.3rem .9rem;font-size:.82rem;font-weight:600;color:#34d399}
+        .opponent-badge.waiting{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.25);color:#fbbf24}
+        .setup-body{display:flex;gap:1.75rem;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+        .ships-panel{min-width:220px;display:flex;flex-direction:column;gap:.45rem}
+        .panel-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin-bottom:.2rem}
+
+        /* Ship list items */
+        .ship-row{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:9px;cursor:pointer;
+                  border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.02);transition:all .18s}
+        .ship-row:hover:not(.ship-done){border-color:var(--border);background:rgba(6,182,212,.06)}
+        .ship-row.ship-sel{border-color:rgba(6,182,212,.55);background:rgba(6,182,212,.11)}
+        .ship-row.ship-done{opacity:.42;cursor:default}
+        .ship-emoji{font-size:1rem}
+        .ship-info{flex:1}
+        .ship-name{font-size:.8rem;font-weight:600}
+        .ship-vis{display:flex;gap:2px;margin-top:3px}
+        .sv-cell{height:9px;border-radius:1px}
+        .sv-head{border-radius:9px 2px 2px 9px;width:12px}
+        .sv-mid{border-radius:1px;width:9px}
+        .sv-tail{border-radius:2px 9px 9px 2px;width:12px}
+        .sv-solo{border-radius:50%;width:12px}
+        .ship-check{color:var(--green);font-size:.85rem}
+        .panel-acts{display:flex;flex-direction:column;gap:.45rem;margin-top:.2rem}
+        .ori-btn{display:flex;align-items:center;gap:.4rem;background:rgba(6,182,212,.07);
+                 border:1px solid rgba(6,182,212,.22);border-radius:9px;padding:.48rem .85rem;cursor:pointer;
+                 color:var(--accent);font-size:.82rem;font-weight:600;font-family:'Outfit',sans-serif;transition:all .18s}
+        .ori-btn:hover{background:rgba(6,182,212,.14)}
+
+        /* GRID */
+        .grid-wrap{position:relative}
+        .col-labels{display:flex;margin-left:26px;margin-bottom:2px}
+        .col-label{width:var(--cell);height:16px;display:flex;align-items:center;justify-content:center;
+                   font-size:.65rem;color:var(--muted);font-weight:600;letter-spacing:.04em}
+        .grid-rows{display:flex;flex-direction:column;gap:2px}
+        .grid-row{display:flex;align-items:center;gap:2px}
+        .row-label{width:24px;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:var(--muted);font-weight:600}
+        .grid-inner{display:flex;gap:2px}
+
+        /* Base cell */
+        .cell{width:var(--cell);height:var(--cell);border-radius:4px;background:rgba(13,27,42,.85);
+              border:1px solid rgba(6,182,212,.07);cursor:pointer;
+              transition:background .12s,border-color .12s,transform .1s,box-shadow .12s;
+              display:flex;align-items:center;justify-content:center;font-size:.82rem;position:relative;user-select:none}
+
+        /* ══════ SHIP VISUALS ══════ */
+        /* Per-ship colors */
+        .sc0{background:linear-gradient(135deg,#4b5563,#9ca3af);border-color:#9ca3af !important;box-shadow:0 0 8px rgba(156,163,175,.35)}
+        .sc1{background:linear-gradient(135deg,#1e3a8a,#3b82f6);border-color:#60a5fa !important;box-shadow:0 0 8px rgba(59,130,246,.4)}
+        .sc2{background:linear-gradient(135deg,#0e7490,#06b6d4);border-color:#22d3ee !important;box-shadow:0 0 8px rgba(6,182,212,.4)}
+        .sc3{background:linear-gradient(135deg,#14532d,#16a34a);border-color:#4ade80 !important;box-shadow:0 0 8px rgba(74,222,128,.35)}
+        .sc4{background:linear-gradient(135deg,#7c2d12,#ea580c);border-color:#fb923c !important;box-shadow:0 0 8px rgba(234,88,12,.4)}
+
+        /* Horizontal hull shapes */
+        .sh-hh{border-radius:50% 3px 3px 50% !important}   /* head horizontal */
+        .sh-mh{border-radius:2px !important}                  /* mid horizontal */
+        .sh-th{border-radius:3px 50% 50% 3px !important}   /* tail horizontal */
+
+        /* Vertical hull shapes */
+        .sh-hv{border-radius:50% 50% 3px 3px !important}   /* head vertical */
+        .sh-mv{border-radius:2px !important}                  /* mid vertical */
+        .sh-tv{border-radius:3px 3px 50% 50% !important}   /* tail vertical */
+
+        .sh-solo{border-radius:50% !important}
+
+        /* Shimmer / porthole detail */
+        .sh-hh::after,.sh-th::after,.sh-hv::after,.sh-tv::after{
+            content:'';position:absolute;width:8px;height:8px;border-radius:50%;
+            background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.15)}
+        .sh-hh::after{right:4px}.sh-th::after{left:4px}.sh-hv::after{bottom:4px}.sh-tv::after{top:4px}
+
+        /* Preview */
+        .prev-ok{background:rgba(6,182,212,.22) !important;border-color:rgba(6,182,212,.7) !important;box-shadow:none !important}
+        .prev-bad{background:rgba(239,68,68,.2) !important;border-color:rgba(239,68,68,.6) !important;box-shadow:none !important}
+        .prev-ok::after,.prev-bad::after{display:none}
+
+        /* Hit / miss */
+        .hit-cell{background:radial-gradient(circle at center,#ef4444 0%,#7f1d1d 100%) !important;
+                  border-color:#ef4444 !important;box-shadow:0 0 16px rgba(239,68,68,.5) !important;cursor:default}
+        .miss-cell{background:rgba(51,65,85,.5) !important;border-color:rgba(100,116,139,.4) !important;cursor:default}
+        .miss-cell::after{content:'·';color:var(--muted);font-size:1.7rem;line-height:1;opacity:.7;
+                           width:auto;height:auto;border-radius:0;background:none;border:none;position:static}
+        .target-aim{cursor:crosshair}
+        .target-aim:hover:not(.hit-cell):not(.miss-cell){background:rgba(239,68,68,.18) !important;border-color:rgba(239,68,68,.6) !important;transform:scale(1.09);box-shadow:none !important}
+
+        /* BATTLE */
+        #screen-battle{gap:1.1rem;justify-content:flex-start;padding-top:1.5rem;padding-bottom:1rem}
+        .battle-top{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;justify-content:center}
+        .turn-badge{display:inline-flex;align-items:center;gap:.45rem;
+                    background:linear-gradient(135deg,rgba(6,182,212,.1),rgba(59,130,246,.1));
+                    border:1px solid rgba(6,182,212,.28);border-radius:100px;padding:.4rem 1.1rem;font-weight:700;color:var(--accent);font-size:.95rem}
+        .turn-badge.enemy-turn{background:linear-gradient(135deg,rgba(239,68,68,.08),rgba(239,68,68,.05));border-color:rgba(239,68,68,.28);color:#fca5a5}
+        .stat-badge{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:100px;padding:.32rem .9rem;font-size:.8rem;color:var(--muted)}
+        .stat-badge b{color:var(--text)}
+        .battle-main{display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+        .grids-col{display:flex;flex-direction:column;gap:1.25rem}
+        .grid-section{text-align:center}
+        .gsec-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:.55rem;font-weight:600}
+        .gsec-label.enemy-lbl{color:var(--accent)}
+        .sunk-row{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:center;margin-top:.5rem;min-height:24px}
+        .sunk-chip{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.28);border-radius:100px;
+                   padding:.1rem .55rem;font-size:.7rem;color:#fca5a5;text-decoration:line-through}
+
+        /* CHAT */
+        .chat-col{display:flex;flex-direction:column;width:240px;min-width:200px;max-width:260px}
+        .chat-title{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:.5rem;text-align:center}
+        .chat-box{flex:1;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);
+                  border-radius:12px;padding:.7rem;display:flex;flex-direction:column;gap:.4rem;
+                  min-height:280px;max-height:360px;overflow-y:auto}
+        .chat-box::-webkit-scrollbar{width:3px}
+        .chat-box::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+        .chat-msg{font-size:.8rem;line-height:1.4;padding:.35rem .6rem;border-radius:8px;max-width:100%;word-break:break-word}
+        .chat-msg.me{background:rgba(6,182,212,.12);border:1px solid rgba(6,182,212,.18);color:var(--text);align-self:flex-end;text-align:right}
+        .chat-msg.them{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);color:var(--text);align-self:flex-start}
+        .chat-msg.sys{color:var(--muted);font-style:italic;text-align:center;font-size:.75rem;align-self:center}
+        .chat-input-row{display:flex;gap:.45rem;margin-top:.5rem}
+        .chat-input{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:9px;
+                    padding:.5rem .7rem;font-size:.82rem;color:var(--text);font-family:'Outfit',sans-serif;outline:none;transition:border-color .2s}
+        .chat-input:focus{border-color:rgba(6,182,212,.4)}
+        .chat-send{background:rgba(6,182,212,.15);border:1px solid rgba(6,182,212,.3);border-radius:9px;
+                   padding:.5rem .65rem;color:var(--accent);cursor:pointer;font-size:.85rem;transition:all .18s}
+        .chat-send:hover{background:rgba(6,182,212,.28)}
+
+        /* GAME OVER */
+        #screen-gameover{text-align:center;gap:1.4rem}
+        .go-trophy{font-size:6.5rem;filter:drop-shadow(0 0 38px rgba(251,191,36,.55));animation:tBounce .65s ease-in-out infinite alternate}
+        @keyframes tBounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-20px) scale(1.07)}}
+        .go-title{font-size:clamp(1.9rem,6vw,3.2rem);font-weight:900;
+                  background:linear-gradient(135deg,#fbbf24,#f59e0b,#ef4444);
+                  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .go-sub{color:var(--muted);font-size:1rem}
+        .go-stats{display:flex;gap:1.1rem;flex-wrap:wrap;justify-content:center}
+        .go-stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:13px;padding:.85rem 1.3rem;text-align:center}
+        .go-num{font-size:1.7rem;font-weight:800;color:var(--gold)}
+        .go-lbl{font-size:.75rem;color:var(--muted);margin-top:.1rem}
+        .go-btns{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center}
+
+        /* CONFETTI */
+        .confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:999}
+        .cpk{position:absolute;animation:cFall linear forwards;border-radius:2px}
+        @keyframes cFall{0%{transform:translateY(-60px) rotate(0deg) scale(1);opacity:1}100%{transform:translateY(110vh) rotate(800deg) scale(.4);opacity:0}}
+
+        /* FX */
+        .hit-burst{position:absolute;inset:0;border-radius:4px;
+                   background:radial-gradient(circle,#fff 0%,#fbbf24 40%,#ef4444 100%);
+                   animation:burst .42s ease-out forwards;pointer-events:none;z-index:10}
+        @keyframes burst{0%{transform:scale(.2);opacity:1}65%{transform:scale(1.5);opacity:.8}100%{transform:scale(2.5);opacity:0}}
+        .miss-ripple{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(100,116,139,.9);
+                     animation:ripple .48s ease-out forwards;pointer-events:none;z-index:10}
+        @keyframes ripple{0%{transform:scale(.2);opacity:1}100%{transform:scale(2.2);opacity:0}}
+
+        /* TOAST */
+        #toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-90px);
+               background:rgba(8,18,32,.96);border:1px solid rgba(6,182,212,.22);border-radius:11px;
+               padding:.6rem 1.3rem;font-size:.9rem;font-weight:500;backdrop-filter:blur(16px);
+               transition:transform .38s cubic-bezier(.175,.885,.32,1.275);z-index:9999;white-space:nowrap;
+               box-shadow:0 8px 32px rgba(0,0,0,.45)}
+        #toast.show{transform:translateX(-50%) translateY(0)}
+
+        @media(max-width:600px){:root{--cell:30px}.chat-col{width:100%;max-width:360px}.chat-box{min-height:180px;max-height:220px}}
+        @media(max-width:420px){:root{--cell:26px}}
+
+        /* Legend strip */
+        .legend{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;margin-top:.3rem}
+        .legend-item{display:flex;align-items:center;gap:.3rem;font-size:.7rem;color:var(--muted)}
+        .legend-dot{width:12px;height:12px;border-radius:3px}
+    </style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+    <div class="home-ship">⚓</div>
+    <h1 class="home-title">Bắn Thuyền Online</h1>
+    <p class="home-sub">2 Người · 2 Máy · Real-time P2P</p>
+    <div class="info-chips">
+        <div class="chip">🗺️ Lưới <b>10×10</b></div>
+        <div class="chip">🚢 <b>5</b> tàu</div>
+        <div class="chip">💬 Chat trash-talk</div>
+    </div>
+    <div class="home-actions">
+        <button class="btn btn-primary" onclick="createRoom()">🏠 Tạo Phòng</button>
+        <button class="btn btn-outline" onclick="showJoin()">🔗 Vào Phòng</button>
+    </div>
+</div>
+
+<!-- HOST LOBBY -->
+<div class="screen" id="screen-host">
+    <div class="lobby-icon">🚢</div>
+    <h2 class="lobby-title">Phòng Đã Sẵn Sàng!</h2>
+    <p class="lobby-sub">Gửi mã phòng bên dưới cho bạn của mình để họ tham gia.</p>
+    <div class="room-code-box">
+        <div class="room-code" id="room-code-display">------</div>
+        <button class="copy-btn" onclick="copyCode()">📋 Copy</button>
+    </div>
+    <div class="status-dot">
+        <span class="dot" id="host-dot"></span>
+        <span id="host-status">Đang chờ đối thủ kết nối...</span>
+    </div>
+    <button class="btn btn-outline" onclick="goHome()" style="margin-top:.5rem">← Quay Lại</button>
+</div>
+
+<!-- JOIN LOBBY -->
+<div class="screen" id="screen-join">
+    <div class="lobby-icon">🔗</div>
+    <h2 class="lobby-title">Vào Phòng</h2>
+    <p class="lobby-sub">Nhập mã 6 chữ số mà người tạo phòng đã gửi cho bạn.</p>
+    <input class="code-input" id="join-input" maxlength="6" placeholder="000000" oninput="onCodeInput()" onkeydown="onCodeKey(event)">
+    <p class="err-msg" id="join-err"></p>
+    <div style="display:flex;gap:.7rem">
+        <button class="btn btn-primary" onclick="joinRoom()">🚀 Kết Nối</button>
+        <button class="btn btn-outline" onclick="goHome()">← Quay Lại</button>
+    </div>
+</div>
+
+<!-- SETUP -->
+<div class="screen" id="screen-setup">
+    <div class="setup-header">
+        <h2>⚓ Đặt Thuyền Của Bạn</h2>
+        <p>Click vào lưới để đặt · Nhấn <kbd style="background:rgba(255,255,255,.07);padding:1px 5px;border-radius:4px">R</kbd> để xoay hướng</p>
+        <div style="margin-top:.5rem" id="opp-badge">
+            <span class="opponent-badge waiting">⏳ Đang chờ đối thủ kết nối...</span>
+        </div>
+    </div>
+    <div class="setup-body">
+        <div>
+            <div class="grid-wrap" id="setup-grid"></div>
+            <div class="legend" id="setup-legend"></div>
+        </div>
+        <div class="ships-panel">
+            <div class="panel-label">⚓ Đội Tàu</div>
+            <div id="ship-list"></div>
+            <div class="panel-acts">
+                <button class="ori-btn" onclick="toggleOri()">
+                    <span id="ori-icon">↔️</span><span id="ori-text">Ngang</span>
+                </button>
+                <button class="btn btn-purple" onclick="autoPlace()">🎲 Xếp Ngẫu Nhiên</button>
+                <button class="btn btn-dim" id="btn-ready" onclick="sendReady()">✅ Sẵn Sàng!</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BATTLE -->
+<div class="screen" id="screen-battle">
+    <div class="battle-top">
+        <div class="turn-badge" id="turn-badge">🎯 Lượt của bạn</div>
+        <div class="stat-badge">Trúng: <b id="hit-cnt">0</b> | Bắn: <b id="shot-cnt">0</b></div>
+    </div>
+    <div class="battle-main">
+        <div class="grids-col">
+            <div class="grid-section">
+                <div class="gsec-label enemy-lbl">🎯 BẢNG ĐỊCH — BẮN ĐI!</div>
+                <div class="grid-wrap" id="enemy-grid"></div>
+                <div class="sunk-row" id="sunk-row"></div>
+            </div>
+            <div class="grid-section">
+                <div class="gsec-label">🛡️ BẢNG CỦA BẠN</div>
+                <div class="grid-wrap" id="my-grid"></div>
+            </div>
+        </div>
+        <div class="chat-col">
+            <div class="chat-title">💬 Trash Talk</div>
+            <div class="chat-box" id="chat-box"></div>
+            <div class="chat-input-row">
+                <input class="chat-input" id="chat-input" placeholder="Nhắn gì đi..." maxlength="120" onkeydown="onChatKey(event)">
+                <button class="chat-send" onclick="sendChat()" title="Gửi">➤</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- GAME OVER -->
+<div class="screen" id="screen-gameover">
+    <div class="confetti-wrap" id="confetti"></div>
+    <div class="go-trophy" id="go-trophy">🏆</div>
+    <h2 class="go-title" id="go-title">Bạn Thắng! 🎉</h2>
+    <p class="go-sub" id="go-sub">Đã bắn chìm toàn bộ đội tàu của đối thủ!</p>
+    <div class="go-stats">
+        <div class="go-stat"><div class="go-num" id="gs-shots">0</div><div class="go-lbl">Lượt bắn</div></div>
+        <div class="go-stat"><div class="go-num" id="gs-hits">0</div><div class="go-lbl">Trúng đích</div></div>
+        <div class="go-stat"><div class="go-num" id="gs-acc">0%</div><div class="go-lbl">Chính xác</div></div>
+    </div>
+    <div class="go-btns">
+        <button class="btn btn-primary" onclick="goHome()">🔄 Chơi Lại</button>
+    </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// ══════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════
+const SZ = 10;
+const CL = ['A','B','C','D','E','F','G','H','I','J'];
+const RL = ['1','2','3','4','5','6','7','8','9','10'];
+
+const SHIPS = [
+    {id:0, name:'Hàng Không Mẫu Hạm', size:5, emoji:'✈️', label:'HK'},
+    {id:1, name:'Thiết Giáp Hạm',       size:4, emoji:'🛳️', label:'TG'},
+    {id:2, name:'Tuần Dương Hạm',        size:3, emoji:'⚓', label:'TD'},
+    {id:3, name:'Tàu Ngầm',              size:3, emoji:'🌊', label:'TN'},
+    {id:4, name:'Tàu Khu Trục',          size:2, emoji:'💣', label:'KT'},
+];
+
+// Colors matching CSS sc0..sc4
+const SHIP_COLORS = ['#9ca3af','#60a5fa','#22d3ee','#4ade80','#fb923c'];
+
+// ══════════════════════════════════════════
+//  NETWORK STATE
+// ══════════════════════════════════════════
+let peer = null, conn = null;
+let isHost = false, roomCode = '';
+
+// ══════════════════════════════════════════
+//  GAME STATE
+// ══════════════════════════════════════════
+let myBoard = null;          // [r][c] = shipId | null
+let myShots = null;          // my shots at enemy: [r][c] = 'hit'|'miss'|null
+let theirShots = null;       // enemy shots at me: [r][c] = 'hit'|'miss'|null
+let shipPlacements = [];     // [{shipId, r, c, ori}]
+let placed = new Set();
+let selShip = 0, ori = 'H', hoverCells = [];
+let myTurn = false;
+let iAmReady = false, theyAreReady = false;
+let myHits = 0, myTotalShots = 0;
+let pendingFire = false;
+let sunkEnemyShips = new Set();
+
+// ══════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════
+function nb(){ return Array.from({length:SZ},()=>Array(SZ).fill(null)); }
+function ss(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+let _tt;
+function toast(msg,ms=2300){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),ms);}
+function goHome(){if(peer){try{peer.destroy()}catch(e){} peer=null;}conn=null;isHost=false;iAmReady=false;theyAreReady=false;ss('screen-home');}
+
+// ══════════════════════════════════════════
+//  SHIP SEGMENT HELPER
+// ══════════════════════════════════════════
+function segClasses(shipId, idx, size, shipOri) {
+    const cc = `sc${shipId}`;
+    if (size === 1) return [cc, 'sh-solo'];
+    if (idx === 0) return [cc, shipOri === 'H' ? 'sh-hh' : 'sh-hv'];
+    if (idx === size - 1) return [cc, shipOri === 'H' ? 'sh-th' : 'sh-tv'];
+    return [cc, shipOri === 'H' ? 'sh-mh' : 'sh-mv'];
+}
+
+function getSegClasses(r, c) {
+    const shipId = myBoard[r][c];
+    if (shipId === null) return [];
+    const p = shipPlacements.find(x => x.shipId === shipId);
+    if (!p) return [`sc${shipId}`];
+    const ship = SHIPS[shipId];
+    const idx = p.ori === 'H' ? (c - p.c) : (r - p.r);
+    return segClasses(shipId, idx, ship.size, p.ori);
+}
+
+// ══════════════════════════════════════════
+//  PEERJS
+// ══════════════════════════════════════════
+function send(obj){ if(conn&&conn.open) conn.send(JSON.stringify(obj)); }
+
+function onData(raw){
+    let msg; try{msg=JSON.parse(raw);}catch(e){return;}
+    switch(msg.type){
+        case 'READY':  handleTheyReady(); break;
+        case 'FIRE':   handleIncomingFire(msg.r,msg.c); break;
+        case 'RESULT': if(msg.sunk&&msg.shipId!==null) sunkEnemyShips.add(msg.shipId); handleFireResult(msg); break;
+        case 'CHAT':   appendChat(msg.text,false); break;
+    }
+}
+
+function onConnected(){
+    if(isHost){
+        document.getElementById('host-dot').classList.add('green');
+        document.getElementById('host-status').textContent='Đối thủ đã kết nối! Bắt đầu đặt thuyền...';
+        setTimeout(()=>{initSetup();ss('screen-setup');},1000);
+    } else {
+        toast('✅ Kết nối thành công! Bắt đầu đặt thuyền.',2500);
+        setTimeout(()=>{initSetup();ss('screen-setup');},700);
+    }
+}
+
+function onDisconnected(){ toast('❌ Đối thủ đã thoát game!',4000); setTimeout(goHome,3000); }
+
+// ══════════════════════════════════════════
+//  CREATE / JOIN
+// ══════════════════════════════════════════
+function genCode(){ return String(Math.floor(100000+Math.random()*900000)); }
+
+function createRoom(){
+    ss('screen-host');
+    roomCode = genCode();
+    document.getElementById('room-code-display').textContent = roomCode;
+    document.getElementById('host-status').textContent = 'Đang khởi tạo...';
+    isHost = true;
+    peer = new Peer('bthuyen-'+roomCode);
+    peer.on('open',()=>{ document.getElementById('host-status').textContent='Đang chờ đối thủ kết nối...'; });
+    peer.on('connection',c=>{
+        conn=c;
+        conn.on('open',onConnected); conn.on('data',onData);
+        conn.on('close',onDisconnected); conn.on('error',onDisconnected);
+    });
+    peer.on('error',err=>toast('⚠️ Lỗi: '+err.type,4000));
+}
+
+function showJoin(){ ss('screen-join'); document.getElementById('join-input').value=''; document.getElementById('join-err').textContent=''; }
+function onCodeInput(){ const v=document.getElementById('join-input').value.replace(/\D/g,''); document.getElementById('join-input').value=v; document.getElementById('join-err').textContent=''; }
+function onCodeKey(e){ if(e.key==='Enter') joinRoom(); }
+
+function joinRoom(){
+    const code=document.getElementById('join-input').value.trim();
+    if(code.length!==6){document.getElementById('join-err').textContent='⚠️ Mã phòng phải có đúng 6 chữ số.';return;}
+    isHost=false; roomCode=code;
+    document.getElementById('join-err').textContent='⏳ Đang kết nối...';
+    peer=new Peer();
+    peer.on('open',()=>{
+        conn=peer.connect('bthuyen-'+code);
+        conn.on('open',onConnected); conn.on('data',onData);
+        conn.on('close',onDisconnected);
+        conn.on('error',()=>{ document.getElementById('join-err').textContent='❌ Không tìm thấy phòng. Kiểm tra lại mã!'; });
+    });
+    peer.on('error',err=>{ document.getElementById('join-err').textContent='❌ Lỗi: '+err.type; });
+}
+
+function copyCode(){ navigator.clipboard.writeText(roomCode).then(()=>toast('📋 Đã copy mã phòng!')).catch(()=>toast('Mã phòng: '+roomCode)); }
+
+// ══════════════════════════════════════════
+//  SETUP
+// ══════════════════════════════════════════
+function initSetup(){
+    myBoard=nb(); myShots=nb(); theirShots=nb();
+    placed=new Set(); shipPlacements=[];
+    selShip=0; ori='H'; hoverCells=[];
+    iAmReady=false; theyAreReady=false;
+    myHits=0; myTotalShots=0; pendingFire=false; sunkEnemyShips=new Set();
+    // Auto-clear chat mỗi ván mới
+    const box=document.getElementById('chat-box');
+    if(box){ box.innerHTML=''; appendChat('🎮 Ván mới bắt đầu — chat được xóa tự động!',null,true); }
+    updateOppBadge(); renderSetupGrid(); renderShipList(); updateReadyBtn(); updateOriBtn();
+    renderLegend();
+}
+
+function renderLegend(){
+    const el=document.getElementById('setup-legend'); el.innerHTML='';
+    SHIPS.forEach(sh=>{
+        const it=document.createElement('div'); it.className='legend-item';
+        const dot=document.createElement('div'); dot.className='legend-dot';
+        dot.style.background=SHIP_COLORS[sh.id]; it.appendChild(dot);
+        const lbl=document.createElement('span'); lbl.textContent=sh.emoji+' '+sh.name.split(' ')[0]; it.appendChild(lbl);
+        el.appendChild(it);
+    });
+}
+
+function updateOppBadge(){
+    const el=document.getElementById('opp-badge');
+    el.innerHTML=theyAreReady
+        ?'<span class="opponent-badge">✅ Đối thủ đã sẵn sàng!</span>'
+        :'<span class="opponent-badge waiting">⏳ Đối thủ đang đặt thuyền...</span>';
+}
+
+function buildGrid(id,factory){
+    const wrap=document.getElementById(id); wrap.innerHTML='';
+    const cl=document.createElement('div'); cl.className='col-labels';
+    CL.forEach(l=>{const d=document.createElement('div');d.className='col-label';d.textContent=l;cl.appendChild(d);});
+    wrap.appendChild(cl);
+    const rows=document.createElement('div'); rows.className='grid-rows';
+    for(let r=0;r<SZ;r++){
+        const row=document.createElement('div'); row.className='grid-row';
+        const rl=document.createElement('div'); rl.className='row-label'; rl.textContent=RL[r]; row.appendChild(rl);
+        const inn=document.createElement('div'); inn.className='grid-inner';
+        for(let c=0;c<SZ;c++){const cell=factory(r,c);cell.dataset.r=r;cell.dataset.c=c;inn.appendChild(cell);}
+        row.appendChild(inn); rows.appendChild(row);
+    }
+    wrap.appendChild(rows);
+}
+
+function renderSetupGrid(){
+    buildGrid('setup-grid',(r,c)=>{
+        const cell=document.createElement('div'); cell.className='cell';
+        if(myBoard[r][c]!==null){
+            getSegClasses(r,c).forEach(cls=>cell.classList.add(cls));
+        } else {
+            cell.addEventListener('mouseenter',()=>onHover(r,c));
+            cell.addEventListener('mouseleave',clearPrev);
+            cell.addEventListener('click',()=>onPlace(r,c));
+        }
+        return cell;
+    });
+}
+
+function qsc(id,r,c){ return document.querySelector(`#${id} .cell[data-r="${r}"][data-c="${c}"]`); }
+
+function prevCells(r,c){
+    const ship=SHIPS[selShip];
+    return Array.from({length:ship.size},(_,i)=>({r:ori==='H'?r:r+i,c:ori==='H'?c+i:c}));
+}
+
+function validPlace(r,c){
+    if(placed.has(selShip)) return false;
+    for(const{r:pr,c:pc}of prevCells(r,c)) if(pr<0||pr>=SZ||pc<0||pc>=SZ||myBoard[pr][pc]!==null) return false;
+    return true;
+}
+
+function onHover(r,c){
+    if(placed.has(selShip)) return;
+    clearPrev();
+    const cells=prevCells(r,c); const ok=validPlace(r,c);
+    const cls=ok?'prev-ok':'prev-bad';
+    const ship=SHIPS[selShip];
+    cells.forEach(({r:pr,c:pc},idx)=>{
+        const el=qsc('setup-grid',pr,pc);
+        if(el){
+            // Shape preview classes
+            const sc=segClasses(selShip,idx,ship.size,ori);
+            sc.forEach(x=>el.classList.add(x));
+            el.classList.add(cls);
+        }
+    });
+    hoverCells=cells;
+}
+
+function clearPrev(){
+    const allShapeCls=['sc0','sc1','sc2','sc3','sc4','sh-hh','sh-mh','sh-th','sh-hv','sh-mv','sh-tv','sh-solo','prev-ok','prev-bad'];
+    hoverCells.forEach(({r,c})=>{
+        const el=qsc('setup-grid',r,c);
+        if(el&&myBoard[r][c]===null) el.classList.remove(...allShapeCls);
+    });
+    hoverCells=[];
+}
+
+function onPlace(r,c){
+    if(!validPlace(r,c)){if(!placed.has(selShip)) toast('❌ Không thể đặt ở đây!');return;}
+    const ship=SHIPS[selShip];
+    shipPlacements.push({shipId:selShip,r,c,ori});
+    prevCells(r,c).forEach(({r:pr,c:pc})=>myBoard[pr][pc]=selShip);
+    placed.add(selShip);
+    clearPrev();
+    const next=SHIPS.findIndex((_,i)=>!placed.has(i));
+    if(next!==-1) selShip=next;
+    renderSetupGrid(); renderShipList(); updateReadyBtn();
+    toast(`✅ ${ship.emoji} ${ship.name} đặt xong!`);
+}
+
+function renderShipList(){
+    const list=document.getElementById('ship-list'); list.innerHTML='';
+    SHIPS.forEach((ship,i)=>{
+        const done=placed.has(i);
+        const row=document.createElement('div');
+        row.className='ship-row'+(done?' ship-done':'')+(i===selShip&&!done?' ship-sel':'');
+
+        // Visual ship preview in list
+        const blocks=Array.from({length:ship.size},(_,idx)=>{
+            let cls='sv-mid';
+            if(ship.size===1) cls='sv-solo';
+            else if(idx===0) cls='sv-head';
+            else if(idx===ship.size-1) cls='sv-tail';
+            return `<div class="sv-cell ${cls}" style="background:${SHIP_COLORS[i]};opacity:${done?1:.85}"></div>`;
+        }).join('');
+
+        row.innerHTML=`
+            <span class="ship-emoji">${ship.emoji}</span>
+            <div class="ship-info">
+                <div class="ship-name">${ship.name}</div>
+                <div class="ship-vis">${blocks}</div>
+            </div>
+            ${done?'<span class="ship-check">✓</span>':''}
+        `;
+        if(!done) row.addEventListener('click',()=>{selShip=i;renderShipList();});
+        list.appendChild(row);
+    });
+}
+
+function toggleOri(){ori=ori==='H'?'V':'H';updateOriBtn();}
+function updateOriBtn(){document.getElementById('ori-icon').textContent=ori==='H'?'↔️':'↕️';document.getElementById('ori-text').textContent=ori==='H'?'Ngang':'Dọc';}
+
+function updateReadyBtn(){
+    const btn=document.getElementById('btn-ready');
+    const all=SHIPS.every((_,i)=>placed.has(i));
+    if(iAmReady){btn.className='btn btn-dim';btn.textContent='✅ Đã Sẵn Sàng!';}
+    else if(all){btn.className='btn btn-green';btn.textContent='✅ Sẵn Sàng!';}
+    else{btn.className='btn btn-dim';btn.textContent=`✅ Sẵn Sàng! (${placed.size}/${SHIPS.length})`;}
+}
+
+function autoPlace(){
+    myBoard=nb(); placed=new Set(); shipPlacements=[];
+    SHIPS.forEach((ship,i)=>{
+        let ok=false,tries=0;
+        while(!ok&&tries++<2000){
+            const tryOri=Math.random()<.5?'H':'V';
+            const r=Math.floor(Math.random()*SZ),c=Math.floor(Math.random()*SZ);
+            const cells=Array.from({length:ship.size},(_,k)=>({r:tryOri==='H'?r:r+k,c:tryOri==='H'?c+k:c}));
+            if(cells.every(({r:pr,c:pc})=>pr>=0&&pr<SZ&&pc>=0&&pc<SZ&&myBoard[pr][pc]===null)){
+                cells.forEach(({r:pr,c:pc})=>myBoard[pr][pc]=i);
+                shipPlacements.push({shipId:i,r,c,ori:tryOri});
+                placed.add(i); ok=true;
+            }
+        }
+    });
+    selShip=0; renderSetupGrid(); renderShipList(); updateReadyBtn();
+    toast('🎲 Xếp ngẫu nhiên xong!');
+}
+
+function sendReady(){
+    if(!SHIPS.every((_,i)=>placed.has(i))||iAmReady) return;
+    iAmReady=true; send({type:'READY'}); updateReadyBtn();
+    toast('✅ Đã gửi sẵn sàng! Đang chờ đối thủ...',3000);
+    checkBothReady();
+}
+
+function handleTheyReady(){ theyAreReady=true; updateOppBadge(); toast('✅ Đối thủ đã sẵn sàng!',2500); checkBothReady(); }
+function checkBothReady(){ if(iAmReady&&theyAreReady) setTimeout(startBattle,800); }
+
+// ══════════════════════════════════════════
+//  BATTLE
+// ══════════════════════════════════════════
+function startBattle(){
+    myTurn=isHost;
+    renderBattle(); ss('screen-battle');
+    appendChat('⚔️ Trận chiến bắt đầu! Chúc may mắn!',null,true);
+    toast(myTurn?'🎯 Lượt của bạn — bắn đi!':'⏳ Chờ đối thủ bắn trước...',2000);
+}
+
+function renderBattle(){
+    updateTurnBadge();
+    document.getElementById('hit-cnt').textContent=myHits;
+    document.getElementById('shot-cnt').textContent=myTotalShots;
+
+    // Enemy grid (hidden ships — just shots)
+    buildGrid('enemy-grid',(r,c)=>{
+        const cell=document.createElement('div'); cell.className='cell';
+        const s=myShots[r][c];
+        if(s==='hit'){cell.classList.add('hit-cell');cell.textContent='💥';}
+        else if(s==='miss'){cell.classList.add('miss-cell');}
+        else if(myTurn&&!pendingFire){cell.classList.add('target-aim');cell.addEventListener('click',()=>fireAt(r,c));}
+        return cell;
+    });
+
+    // My grid (shows my ships + where enemy hit)
+    buildGrid('my-grid',(r,c)=>{
+        const cell=document.createElement('div'); cell.className='cell';
+        const ts=theirShots[r][c];
+        if(ts==='hit'){cell.classList.add('hit-cell');cell.textContent='💥';}
+        else if(ts==='miss'){cell.classList.add('miss-cell');}
+        else if(myBoard[r][c]!==null){
+            // Show ship with proper hull shape!
+            getSegClasses(r,c).forEach(cls=>cell.classList.add(cls));
+        }
+        return cell;
+    });
+
+    // Sunk list
+    const sr=document.getElementById('sunk-row'); sr.innerHTML='';
+    SHIPS.forEach((ship,i)=>{
+        if(sunkEnemyShips.has(i)){
+            const ch=document.createElement('div'); ch.className='sunk-chip';
+            ch.textContent=`${ship.emoji} ${ship.name}`; sr.appendChild(ch);
+        }
+    });
+}
+
+function updateTurnBadge(){
+    const el=document.getElementById('turn-badge');
+    if(myTurn){el.textContent='🎯 Lượt của bạn';el.className='turn-badge';}
+    else{el.textContent='⏳ Lượt đối thủ';el.className='turn-badge enemy-turn';}
+}
+
+function fireAt(r,c){
+    if(!myTurn||pendingFire) return;
+    if(myShots[r][c]!==null){toast('⚠️ Đã bắn ô này rồi!');return;}
+    pendingFire=true;
+    send({type:'FIRE',r,c});
+    renderBattle();
+    toast('⏳ Đang chờ kết quả...',1500);
+}
+
+function handleIncomingFire(r,c){
+    const hit=myBoard[r][c]!==null;
+    theirShots[r][c]=hit?'hit':'miss';
+    const shipId=hit?myBoard[r][c]:null;
+    const sunk=shipId!==null?isSunkMine(shipId):false;
+    const won=hit&&checkAllMySunk();
+    send({type:'RESULT',r,c,hit,sunk,shipId,won});
+    const cell=document.querySelector(`#my-grid .cell[data-r="${r}"][data-c="${c}"]`);
+    if(cell){
+        const fx=document.createElement('div');fx.className=hit?'hit-burst':'miss-ripple';cell.appendChild(fx);
+        setTimeout(()=>{fx.remove();renderBattle();},400);
+    } else { renderBattle(); }
+    if(won){ setTimeout(()=>endGame(false),700); }
+    else if(!hit){ myTurn=true; setTimeout(()=>{renderBattle();toast('🎯 Đối thủ trượt! Đến lượt bạn!');},500); }
+    else{ toast(sunk?`💥 Đối thủ bắn chìm ${SHIPS[shipId].emoji} tàu của bạn!`:'💥 Đối thủ bắn trúng!'); }
+}
+
+function handleFireResult(msg){
+    const{r,c,hit,sunk,shipId,won}=msg;
+    pendingFire=false;
+    myShots[r][c]=hit?'hit':'miss';
+    myTotalShots++;
+    if(hit) myHits++;
+    document.getElementById('hit-cnt').textContent=myHits;
+    document.getElementById('shot-cnt').textContent=myTotalShots;
+    const cell=document.querySelector(`#enemy-grid .cell[data-r="${r}"][data-c="${c}"]`);
+    if(cell){
+        cell.classList.remove('target-aim');cell.style.pointerEvents='none';
+        const fx=document.createElement('div');fx.className=hit?'hit-burst':'miss-ripple';cell.appendChild(fx);
+        setTimeout(()=>{fx.remove();if(hit){cell.classList.add('hit-cell');cell.textContent='💥';}else{cell.classList.add('miss-cell');}},380);
+    }
+    setTimeout(()=>{
+        if(won){endGame(true);return;}
+        if(hit){
+            if(sunk) toast(`💥 Bắn chìm ${SHIPS[shipId].emoji} ${SHIPS[shipId].name}!`,3000);
+            else toast('🎯 TRÚNG! Bắn tiếp!');
+            myTurn=true; renderBattle();
+        } else {
+            toast('💦 Trượt! Lượt đối thủ.'); myTurn=false; renderBattle();
+        }
+    },500);
+}
+
+function isSunkMine(shipId){
+    for(let r=0;r<SZ;r++) for(let c=0;c<SZ;c++) if(myBoard[r][c]===shipId&&theirShots[r][c]!=='hit') return false;
+    return true;
+}
+function checkAllMySunk(){
+    for(let r=0;r<SZ;r++) for(let c=0;c<SZ;c++) if(myBoard[r][c]!==null&&theirShots[r][c]!=='hit') return false;
+    return true;
+}
+
+// ══════════════════════════════════════════
+//  CHAT
+// ══════════════════════════════════════════
+function appendChat(text,isMe,isSystem=false){
+    const box=document.getElementById('chat-box');if(!box)return;
+    const div=document.createElement('div');
+    if(isSystem){div.className='chat-msg sys';div.textContent=text;}
+    else if(isMe){div.className='chat-msg me';div.textContent='Bạn: '+text;}
+    else{div.className='chat-msg them';div.textContent='Địch: '+text;}
+    box.appendChild(div);box.scrollTop=box.scrollHeight;
+}
+function sendChat(){
+    const inp=document.getElementById('chat-input');const text=inp.value.trim();if(!text)return;
+    inp.value='';send({type:'CHAT',text});appendChat(text,true);
+}
+function onChatKey(e){if(e.key==='Enter')sendChat();}
+
+// ══════════════════════════════════════════
+//  GAME OVER
+// ══════════════════════════════════════════
+function endGame(iWon){
+    const acc=myTotalShots>0?Math.round(myHits/myTotalShots*100):0;
+    document.getElementById('go-trophy').textContent=iWon?'🏆':'💀';
+    document.getElementById('go-title').textContent=iWon?'Bạn Thắng! 🎉':'Bạn Thua! 😭';
+    document.getElementById('go-sub').textContent=iWon?'Đã bắn chìm toàn bộ đội tàu của đối thủ! GG!':'Đối thủ đã tiêu diệt hết tàu của bạn!';
+    document.getElementById('gs-shots').textContent=myTotalShots;
+    document.getElementById('gs-hits').textContent=myHits;
+    document.getElementById('gs-acc').textContent=acc+'%';
+    ss('screen-gameover');
+    if(iWon) spawnConfetti();
+}
+
+function spawnConfetti(){
+    const w=document.getElementById('confetti');w.innerHTML='';
+    const colors=['#06b6d4','#3b82f6','#fbbf24','#10b981','#f43f5e','#8b5cf6','#fff'];
+    for(let i=0;i<90;i++){
+        const el=document.createElement('div');el.className='cpk';const sz=Math.random()*10+5;
+        el.style.cssText=`left:${Math.random()*100}vw;width:${sz}px;height:${sz}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()<.5?'50%':'3px'};animation-duration:${Math.random()*2.5+2}s;animation-delay:${Math.random()*1.5}s;`;
+        w.appendChild(el);
+    }
+}
+
+// ══════════════════════════════════════════
+//  KEYBOARD
+// ══════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+    if((e.key==='r'||e.key==='R')&&document.getElementById('screen-setup').classList.contains('active')) toggleOri();
+});
+</script>
+</body>
+</html>
